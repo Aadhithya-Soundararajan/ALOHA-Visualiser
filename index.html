@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ALOHA Protocol Simulation</title>
+    <title>Pure ALOHA vs Slotted ALOHA</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
@@ -13,7 +13,7 @@
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
             background: white;
             padding: 30px;
@@ -28,10 +28,41 @@
             color: #1a1a1a;
         }
 
-        .description {
-            color: #666;
-            margin-bottom: 24px;
+        .mode-selector {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
             font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .mode-btn:hover {
+            border-color: #0066cc;
+        }
+
+        .mode-btn.active {
+            background: #0066cc;
+            color: white;
+            border-color: #0066cc;
+        }
+
+        .mode-description {
+            margin-top: 8px;
+            font-size: 13px;
+            color: #666;
+            font-style: italic;
         }
 
         .controls {
@@ -41,6 +72,7 @@
             padding-bottom: 20px;
             border-bottom: 1px solid #e0e0e0;
             align-items: center;
+            flex-wrap: wrap;
         }
 
         label {
@@ -48,12 +80,19 @@
             color: #444;
         }
 
-        input[type="number"] {
-            width: 60px;
+        input[type="number"], input[type="range"] {
             padding: 6px 10px;
             border: 1px solid #ddd;
             border-radius: 4px;
             font-size: 14px;
+        }
+
+        input[type="number"] {
+            width: 60px;
+        }
+
+        input[type="range"] {
+            width: 120px;
         }
 
         button {
@@ -80,17 +119,9 @@
             background: #6c757d;
         }
 
-        button.secondary:hover:not(:disabled) {
-            background: #5a6268;
-        }
-
-        button.danger {
-            background: #dc3545;
-        }
-
         .stats {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
             gap: 16px;
             margin-bottom: 24px;
         }
@@ -109,7 +140,7 @@
         }
 
         .stat-label {
-            font-size: 13px;
+            font-size: 12px;
             color: #666;
             margin-top: 4px;
         }
@@ -133,107 +164,118 @@
             color: #1a1a1a;
         }
 
-        .time-indicator {
+        .time-scale {
             margin-left: auto;
-            font-size: 13px;
-            color: #666;
-            font-family: 'Courier New', monospace;
-        }
-
-        .station {
-            margin-bottom: 20px;
-            position: relative;
-        }
-
-        .station-header {
-            display: flex;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        .station-id {
-            width: 80px;
-            font-size: 13px;
-            font-weight: 500;
-            color: #444;
-        }
-
-        .station-info {
             font-size: 12px;
-            color: #888;
-            margin-left: 8px;
+            color: #666;
         }
 
-        .timeline {
-            height: 40px;
+        .timeline-container {
+            position: relative;
             background: #fafafa;
             border: 1px solid #e0e0e0;
             border-radius: 4px;
-            position: relative;
-            margin-left: 80px;
-            overflow: visible;
+            padding: 16px;
+            min-height: 300px;
         }
 
-        .time-grid {
+        .time-axis {
+            position: absolute;
+            bottom: 0;
+            left: 16px;
+            right: 16px;
+            height: 30px;
+            border-top: 2px solid #333;
+        }
+
+        .time-tick {
+            position: absolute;
+            height: 8px;
+            width: 1px;
+            background: #333;
+            bottom: 0;
+        }
+
+        .time-label {
+            position: absolute;
+            bottom: -20px;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: #666;
+        }
+
+        .slot-markers {
             position: absolute;
             top: 0;
-            left: 0;
-            right: 0;
+            bottom: 30px;
+            left: 16px;
+            right: 16px;
+        }
+
+        .slot-line {
+            position: absolute;
+            width: 1px;
             height: 100%;
+            background: #0066cc;
+            opacity: 0.3;
+        }
+
+        .station-track {
+            position: relative;
+            height: 50px;
+            margin-bottom: 8px;
             display: flex;
+            align-items: center;
         }
 
-        .time-slot {
-            flex: 1;
-            border-right: 1px solid #f0f0f0;
+        .station-label {
+            position: absolute;
+            left: 0;
+            font-size: 12px;
+            font-weight: 500;
+            color: #444;
+            width: 70px;
         }
 
-        .transmission {
+        .track-line {
+            position: absolute;
+            left: 80px;
+            right: 0;
+            height: 30px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+
+        .transmission-block {
             position: absolute;
             height: 100%;
+            border-radius: 3px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 11px;
-            font-weight: 500;
-            color: white;
-            border-radius: 2px;
-        }
-
-        .transmission.active {
-            background: #28a745;
-            z-index: 2;
-        }
-
-        .transmission.success {
-            background: #17a2b8;
-        }
-
-        .transmission.collision {
-            background: #dc3545;
-            z-index: 3;
-        }
-
-        .collision-marker {
-            position: absolute;
-            top: -8px;
-            width: 2px;
-            height: calc(100% + 16px);
-            background: #dc3545;
-            z-index: 1;
-        }
-
-        .collision-label {
-            position: absolute;
-            top: -24px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #dc3545;
-            color: white;
-            padding: 2px 8px;
-            border-radius: 3px;
             font-size: 10px;
-            white-space: nowrap;
+            font-weight: 600;
+            color: white;
+            opacity: 0.9;
+        }
+
+        .transmission-block.success {
+            background: #28a745;
+        }
+
+        .transmission-block.collision {
+            background: #dc3545;
+        }
+
+        .transmission-block.current {
+            background: #007bff;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0.9; }
+            50% { opacity: 0.5; }
         }
 
         .log-section {
@@ -272,11 +314,6 @@
             margin-right: 8px;
         }
 
-        .log-station {
-            color: #0066cc;
-            font-weight: 600;
-        }
-
         .log-success {
             color: #28a745;
         }
@@ -285,40 +322,55 @@
             color: #dc3545;
         }
 
+        .log-info {
+            color: #0066cc;
+        }
+
         .empty-state {
             text-align: center;
             padding: 40px;
             color: #999;
         }
 
-        .legend {
-            display: flex;
-            gap: 20px;
-            margin-bottom: 16px;
-            font-size: 12px;
+        .efficiency-display {
+            margin-top: 16px;
+            padding: 12px;
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            border-radius: 4px;
         }
 
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .legend-box {
-            width: 16px;
-            height: 16px;
-            border-radius: 2px;
+        .efficiency-display strong {
+            color: #856404;
         }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>ALOHA Protocol Simulation</h1>
-        <p class="description">Slotted ALOHA random access protocol with exponential backoff</p>
+       
+        <div class="mode-selector">
+            <div>
+                <button class="mode-btn active" id="pureBtn">Pure ALOHA</button>
+                <div class="mode-description" id="pureDesc">Transmit anytime - collisions occur if any part overlaps</div>
+            </div>
+            <div>
+                <button class="mode-btn" id="slottedBtn">Slotted ALOHA</button>
+                <div class="mode-description" id="slottedDesc" style="display:none;">Transmit only at slot boundaries - reduces collision window by half</div>
+            </div>
+        </div>
 
         <div class="controls">
             <label>Stations:</label>
             <input type="number" id="numStations" min="2" max="6" value="4">
+           
+            <label>Frame Duration:</label>
+            <input type="number" id="frameDuration" min="0.5" max="3" step="0.1" value="1.0">s
+           
+            <label>Traffic Load:</label>
+            <input type="range" id="trafficLoad" min="1" max="10" value="5">
+            <span id="loadValue">50%</span>
+           
             <button onclick="init()">Initialize</button>
             <button id="stepBtn" onclick="step()" disabled>Step</button>
             <button id="runBtn" onclick="toggleRun()" disabled>Run</button>
@@ -331,41 +383,36 @@
                 <div class="stat-label">Time (s)</div>
             </div>
             <div class="stat">
-                <div class="stat-value" id="statTransmissions">0</div>
-                <div class="stat-label">Transmissions</div>
+                <div class="stat-value" id="statAttempts">0</div>
+                <div class="stat-label">Attempts</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="statSuccess">0</div>
+                <div class="stat-label">Successful</div>
             </div>
             <div class="stat">
                 <div class="stat-value" id="statCollisions">0</div>
                 <div class="stat-label">Collisions</div>
             </div>
             <div class="stat">
-                <div class="stat-value" id="statSuccess">0</div>
-                <div class="stat-label">Successful</div>
+                <div class="stat-value" id="statThroughput">0%</div>
+                <div class="stat-label">Throughput</div>
             </div>
+        </div>
+
+        <div class="efficiency-display" id="efficiencyInfo" style="display:none;">
+            <strong>Protocol Efficiency:</strong> <span id="efficiencyText"></span>
         </div>
 
         <div class="timeline-section">
             <div class="timeline-header">
                 <h2>Transmission Timeline</h2>
-                <div class="time-indicator">Current Time: <span id="currentTime">0.0s</span></div>
-            </div>
-            
-            <div class="legend">
-                <div class="legend-item">
-                    <div class="legend-box" style="background: #28a745;"></div>
-                    <span>Transmitting</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-box" style="background: #17a2b8;"></div>
-                    <span>Success</span>
-                </div>
-                <div class="legend-item">
-                    <div class="legend-box" style="background: #dc3545;"></div>
-                    <span>Collision</span>
+                <div class="time-scale">
+                    Viewing: <span id="viewWindow">0.0s - 10.0s</span>
                 </div>
             </div>
-
-            <div id="timeline">
+           
+            <div class="timeline-container" id="timeline">
                 <div class="empty-state">
                     Click "Initialize" to start simulation
                 </div>
@@ -381,166 +428,212 @@
     </div>
 
     <script>
-        const FRAME_DURATION = 1.0;  // seconds
-        const ACK_DURATION = 1.0;    // seconds
-        const Tp = 0.5;              // backoff slot time
-        const KMAX = 10;             // max backoff attempts
-        const MAX_FRAMES = 8;        // max frames per station
-        
+        let mode = 'pure';
+        let FRAME_DURATION = 1.0;
+        let SLOT_DURATION = 1.0;
+        let Tp = 0.5;
+        let KMAX = 10;
+        let MAX_FRAMES = 6;
+        let TRAFFIC_LOAD = 0.5;
+       
         let stations = [];
-        let events = [];
+        let transmissions = [];
         let currentTime = 0;
-        let transmissionCount = 0;
+        let attemptCount = 0;
         let collisionCount = 0;
         let successCount = 0;
         let running = false;
         let runInterval = null;
-        let history = [];  // stores transmission history for timeline
+        let viewStart = 0;
+        let viewEnd = 10;
 
         class Station {
             constructor(id) {
                 this.id = id;
                 this.frames = Math.floor(Math.random() * MAX_FRAMES) + 1;
-                this.k = 0;  // backoff counter
-                this.status = 'idle';  // idle, transmitting, backoff, done
+                this.k = 0;
+                this.status = 'idle';
                 this.nextTransmitTime = 0;
                 this.currentTransmission = null;
             }
 
             canTransmit(time) {
-                return this.frames > 0 && this.status === 'idle' && time >= this.nextTransmitTime;
+                if (this.frames === 0 || this.status === 'done') return false;
+                if (time < this.nextTransmitTime) return false;
+                if (this.status === 'transmitting') return false;
+               
+                if (mode === 'slotted') {
+                    const slotNumber = Math.floor(time / SLOT_DURATION);
+                    const slotStart = slotNumber * SLOT_DURATION;
+                    return Math.abs(time - slotStart) < 0.01;
+                }
+               
+                return this.status === 'idle' || this.status === 'backoff';
+            }
+
+            attemptTransmission(time) {
+                return Math.random() < TRAFFIC_LOAD;
             }
 
             startTransmission(time) {
                 this.status = 'transmitting';
                 this.currentTransmission = {
+                    station: this.id,
                     startTime: time,
                     endTime: time + FRAME_DURATION,
                     frame: this.frames,
                     status: 'active'
                 };
-                transmissionCount++;
-                log(time, `Station ${this.id}`, `Start transmitting frame ${this.frames}`);
-            }
-
-            handleSuccess(time) {
-                this.frames--;
-                this.k = 0;
-                this.currentTransmission.status = 'success';
-                history.push({...this.currentTransmission, station: this.id, status: 'success'});
-                
-                if (this.frames === 0) {
-                    this.status = 'done';
-                    log(time, `Station ${this.id}`, `All frames transmitted successfully`, 'success');
-                } else {
-                    this.status = 'idle';
-                    log(time, `Station ${this.id}`, `ACK received, ${this.frames} frames remaining`, 'success');
-                }
-                successCount++;
-            }
-
-            handleCollision(time) {
-                this.k++;
-                this.currentTransmission.status = 'collision';
-                history.push({...this.currentTransmission, station: this.id, status: 'collision'});
-                
-                if (this.k > KMAX) {
-                    this.status = 'done';
-                    log(time, `Station ${this.id}`, `Aborted after ${KMAX} collisions`, 'error');
-                } else {
-                    const R = Math.floor(Math.random() * Math.pow(2, this.k));
-                    const backoff = R * Tp;
-                    this.nextTransmitTime = time + backoff;
-                    this.status = 'backoff';
-                    log(time, `Station ${this.id}`, `Collision! Backoff ${backoff.toFixed(2)}s (k=${this.k})`, 'error');
-                    
-                    setTimeout(() => {
-                        if (this.status === 'backoff') {
-                            this.status = 'idle';
-                            updateDisplay();
-                        }
-                    }, 100);
-                }
-                collisionCount++;
+                attemptCount++;
+                transmissions.push(this.currentTransmission);
+                log(time, `Station ${this.id}`, `Transmitting frame ${this.frames}`, 'info');
+                return this.currentTransmission;
             }
         }
 
+        function setMode(newMode) {
+            mode = newMode;
+           
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            if (mode === 'pure') {
+                document.getElementById('pureBtn').classList.add('active');
+                document.getElementById('pureDesc').style.display = 'block';
+                document.getElementById('slottedDesc').style.display = 'none';
+            } else {
+                document.getElementById('slottedBtn').classList.add('active');
+                document.getElementById('pureDesc').style.display = 'none';
+                document.getElementById('slottedDesc').style.display = 'block';
+            }
+           
+            reset();
+        }
+
+        // Add event listeners for mode buttons
+        document.getElementById('pureBtn').addEventListener('click', () => setMode('pure'));
+        document.getElementById('slottedBtn').addEventListener('click', () => setMode('slotted'));
+
         function init() {
             const n = parseInt(document.getElementById('numStations').value);
+            FRAME_DURATION = parseFloat(document.getElementById('frameDuration').value);
+            SLOT_DURATION = FRAME_DURATION;
+           
             stations = [];
             for (let i = 0; i < n; i++) {
                 stations.push(new Station(i + 1));
             }
-            
-            events = [];
-            history = [];
+           
+            transmissions = [];
             currentTime = 0;
-            transmissionCount = 0;
+            attemptCount = 0;
             collisionCount = 0;
             successCount = 0;
-            
+            viewStart = 0;
+            viewEnd = 10;
+           
             document.getElementById('stepBtn').disabled = false;
             document.getElementById('runBtn').disabled = false;
-            
+           
             updateDisplay();
-            log(0, 'System', 'Simulation initialized');
+            log(0, 'System', `Initialized in ${mode.toUpperCase()} ALOHA mode with ${n} stations`, 'info');
+           
+            const theoretical = mode === 'pure' ? '18.4%' : '36.8%';
+            document.getElementById('efficiencyInfo').style.display = 'block';
+            document.getElementById('efficiencyText').textContent =
+                `Theoretical max throughput for ${mode} ALOHA: ${theoretical}`;
         }
 
         function step() {
-            // Check if any station can transmit
-            const readyStations = stations.filter(s => s.canTransmit(currentTime));
-            
-            if (readyStations.length === 0) {
-                // Find next event time
-                const activeStations = stations.filter(s => s.status !== 'done');
-                if (activeStations.length === 0) {
-                    log(currentTime, 'System', 'All stations completed');
-                    stopRun();
-                    return;
-                }
-                
-                const nextTime = Math.min(...activeStations.map(s => s.nextTransmitTime));
-                currentTime = nextTime;
-            }
-
-            // Randomly select one or more stations to transmit (simulate random access)
-            const transmitting = [];
-            readyStations.forEach(s => {
-                if (Math.random() < 0.5) {  // 50% chance each ready station tries
-                    s.startTransmission(currentTime);
-                    transmitting.push(s);
+            const timeStep = mode === 'slotted' ? SLOT_DURATION : 0.1;
+           
+            // Try to start new transmissions
+            stations.forEach(station => {
+                if (station.canTransmit(currentTime)) {
+                    if (station.attemptTransmission(currentTime)) {
+                        station.startTransmission(currentTime);
+                    }
                 }
             });
 
-            if (transmitting.length === 0) {
-                currentTime += 0.1;
-                updateDisplay();
-                return;
+            // Advance time
+            currentTime += timeStep;
+
+            // Check for completed transmissions
+            const completed = transmissions.filter(t =>
+                t.status === 'active' && currentTime >= t.endTime
+            );
+
+            if (completed.length > 0) {
+                // Check for collisions among ALL transmissions (not just completed)
+                completed.forEach(trans => {
+                    const station = stations.find(s => s.id === trans.station);
+                    
+                    // Check if this transmission overlaps with any other
+                    const hasCollision = transmissions.some(other => {
+                        if (other === trans) return false;
+                        
+                        // Check for overlap
+                        const overlap = (trans.startTime < other.endTime && trans.endTime > other.startTime);
+                        return overlap;
+                    });
+
+                    if (hasCollision) {
+                        trans.status = 'collision';
+                        station.k++;
+                        collisionCount++;
+                       
+                        log(trans.endTime, `Station ${station.id}`,
+                            `Collision! Backoff attempt ${station.k}/${KMAX}`, 'error');
+
+                        if (station.k > KMAX) {
+                            station.status = 'done';
+                            log(currentTime, `Station ${station.id}`, 'Aborted - max retries', 'error');
+                        } else {
+                            const R = Math.floor(Math.random() * Math.pow(2, station.k));
+                            const backoff = R * Tp;
+                            station.nextTransmitTime = currentTime + backoff;
+                            station.status = 'backoff';
+                           
+                            setTimeout(() => {
+                                if (station.status === 'backoff') {
+                                    station.status = 'idle';
+                                }
+                            }, 100);
+                        }
+                    } else {
+                        trans.status = 'success';
+                        station.frames--;
+                        station.k = 0;
+                        successCount++;
+                       
+                        log(trans.endTime, `Station ${station.id}`,
+                            `Success! ${station.frames} frames remaining`, 'success');
+
+                        if (station.frames === 0) {
+                            station.status = 'done';
+                            log(currentTime, `Station ${station.id}`, 'All frames sent', 'success');
+                        } else {
+                            station.status = 'idle';
+                        }
+                    }
+                    
+                    station.currentTransmission = null;
+                });
             }
 
-            // Advance time by frame duration + ACK
-            currentTime += FRAME_DURATION + ACK_DURATION;
-
-            // Check for collisions
-            if (transmitting.length > 1) {
-                // Collision detected
-                const collisionStart = transmitting[0].currentTransmission.startTime;
-                const collisionEnd = transmitting[0].currentTransmission.endTime;
-                
-                history.push({
-                    isCollision: true,
-                    startTime: collisionStart,
-                    endTime: collisionEnd,
-                    stations: transmitting.map(s => s.id)
-                });
-
-                transmitting.forEach(s => s.handleCollision(currentTime));
-            } else {
-                // Successful transmission
-                transmitting[0].handleSuccess(currentTime);
+            // Update view window to follow current time
+            if (currentTime > viewEnd - 2) {
+                viewStart = Math.max(0, currentTime - 5);
+                viewEnd = currentTime + 5;
             }
 
             updateDisplay();
+
+            // Check if simulation is complete
+            const activeStations = stations.filter(s => s.frames > 0 && s.status !== 'done');
+            if (activeStations.length === 0 && stations.length > 0) {
+                log(currentTime, 'System', 'Simulation complete - all frames sent or aborted', 'info');
+                stopRun();
+            }
         }
 
         function toggleRun() {
@@ -550,7 +643,8 @@
                 running = true;
                 document.getElementById('runBtn').textContent = 'Pause';
                 document.getElementById('stepBtn').disabled = true;
-                runInterval = setInterval(step, 800);
+                const interval = mode === 'slotted' ? 600 : 400;
+                runInterval = setInterval(step, interval);
             }
         }
 
@@ -567,17 +661,19 @@
         function reset() {
             stopRun();
             stations = [];
-            events = [];
-            history = [];
+            transmissions = [];
             currentTime = 0;
-            transmissionCount = 0;
+            attemptCount = 0;
             collisionCount = 0;
             successCount = 0;
-            
+            viewStart = 0;
+            viewEnd = 10;
+           
             document.getElementById('stepBtn').disabled = true;
             document.getElementById('runBtn').disabled = true;
             document.getElementById('timeline').innerHTML = '<div class="empty-state">Click "Initialize" to start simulation</div>';
             document.getElementById('log').innerHTML = '<div style="color: #999;">No events yet</div>';
+            document.getElementById('efficiencyInfo').style.display = 'none';
             updateStats();
         }
 
@@ -587,79 +683,67 @@
         }
 
         function updateStats() {
-            document.getElementById('statTime').textContent = currentTime.toFixed(1);
-            document.getElementById('currentTime').textContent = currentTime.toFixed(1) + 's';
-            document.getElementById('statTransmissions').textContent = transmissionCount;
-            document.getElementById('statCollisions').textContent = collisionCount;
+            document.getElementById('statTime').textContent = currentTime.toFixed(2);
+            document.getElementById('statAttempts').textContent = attemptCount;
             document.getElementById('statSuccess').textContent = successCount;
+            document.getElementById('statCollisions').textContent = collisionCount;
+           
+            const throughput = attemptCount > 0 ? (successCount / attemptCount * 100).toFixed(1) : 0;
+            document.getElementById('statThroughput').textContent = throughput + '%';
+           
+            document.getElementById('viewWindow').textContent =
+                `${viewStart.toFixed(1)}s - ${viewEnd.toFixed(1)}s`;
         }
 
         function updateTimeline() {
-            const timelineDiv = document.getElementById('timeline');
+            const timeline = document.getElementById('timeline');
             if (stations.length === 0) return;
 
+            const windowDuration = viewEnd - viewStart;
+           
             let html = '';
-            
+           
+            // Add slot markers for slotted ALOHA
+            if (mode === 'slotted') {
+                html += '<div class="slot-markers">';
+                for (let t = Math.ceil(viewStart / SLOT_DURATION) * SLOT_DURATION;
+                     t <= viewEnd;
+                     t += SLOT_DURATION) {
+                    const pos = ((t - viewStart) / windowDuration) * 100;
+                    if (pos >= 0 && pos <= 100) {
+                        html += `<div class="slot-line" style="left: ${pos}%;"></div>`;
+                    }
+                }
+                html += '</div>';
+            }
+           
+            // Draw station tracks
             stations.forEach(station => {
-                const statusText = station.status === 'done' ? 'DONE' : 
-                                 station.status === 'backoff' ? `Backoff (k=${station.k})` :
-                                 station.status === 'transmitting' ? 'Transmitting' :
-                                 `Ready (${station.frames} frames)`;
-                
                 html += `
-                    <div class="station">
-                        <div class="station-header">
-                            <div class="station-id">Station ${station.id}</div>
-                            <div class="station-info">${statusText}</div>
-                        </div>
-                        <div class="timeline">
-                            <div class="time-grid">
-                                ${Array(10).fill(0).map(() => '<div class="time-slot"></div>').join('')}
-                            </div>
+                    <div class="station-track">
+                        <div class="station-label">Station ${station.id}</div>
+                        <div class="track-line">
                 `;
 
-                // Show relevant transmissions for this station
-                const stationHistory = history.filter(h => 
-                    (!h.isCollision && h.station === station.id) ||
-                    (h.isCollision && h.stations.includes(station.id))
-                );
-
-                const recentHistory = stationHistory.slice(-5);
-                const maxTime = Math.max(currentTime, 10);
-                
-                recentHistory.forEach(item => {
-                    if (item.isCollision) {
-                        const left = (item.startTime / maxTime) * 100;
-                        const width = ((item.endTime - item.startTime) / maxTime) * 100;
+                // Draw transmissions for this station
+                const stationTrans = transmissions.filter(t => t.station === station.id);
+                stationTrans.forEach(trans => {
+                    if (trans.endTime >= viewStart && trans.startTime <= viewEnd) {
+                        const startPos = Math.max(0, ((trans.startTime - viewStart) / windowDuration) * 100);
+                        const endPos = Math.min(100, ((trans.endTime - viewStart) / windowDuration) * 100);
+                        const width = endPos - startPos;
+                       
+                        const className = trans.status === 'success' ? 'success' :
+                                        trans.status === 'collision' ? 'collision' : 'current';
+                       
                         html += `
-                            <div class="collision-marker" style="left: ${left}%;">
-                                <div class="collision-label">COLLISION</div>
-                            </div>
-                        `;
-                    } else {
-                        const left = (item.startTime / maxTime) * 100;
-                        const width = ((item.endTime - item.startTime) / maxTime) * 100;
-                        const className = item.status === 'success' ? 'success' : 'collision';
-                        html += `
-                            <div class="transmission ${className}" 
-                                 style="left: ${left}%; width: ${width}%;">
-                                F${item.frame}
+                            <div class="transmission-block ${className}"
+                                 style="left: ${startPos}%; width: ${width}%;">
+                                F${trans.frame}
                             </div>
                         `;
                     }
                 });
-
-                // Show current transmission
-                if (station.status === 'transmitting' && station.currentTransmission) {
-                    const left = (station.currentTransmission.startTime / maxTime) * 100;
-                    const width = ((station.currentTransmission.endTime - station.currentTransmission.startTime) / maxTime) * 100;
-                    html += `
-                        <div class="transmission active" 
-                             style="left: ${left}%; width: ${width}%;">
-                            F${station.currentTransmission.frame}
-                        </div>
-                    `;
-                }
 
                 html += `
                         </div>
@@ -667,34 +751,53 @@
                 `;
             });
 
-            timelineDiv.innerHTML = html;
+            // Draw time axis
+            html += '<div class="time-axis">';
+            for (let i = 0; i <= 10; i++) {
+                const t = viewStart + (windowDuration * i / 10);
+                html += `
+                    <div class="time-tick" style="left: ${i * 10}%;">
+                        <div class="time-label">${t.toFixed(1)}</div>
+                    </div>
+                `;
+            }
+            html += '</div>';
+
+            timeline.innerHTML = html;
         }
 
-        function log(time, station, message, type = 'info') {
+        function log(time, source, message, type = 'info') {
             const logDiv = document.getElementById('log');
-            const entry = document.createElement('div');
-            entry.className = 'log-entry';
             
-            let className = type === 'success' ? 'log-success' : type === 'error' ? 'log-error' : '';
-            
-            entry.innerHTML = `
-                <span class="log-time">[${time.toFixed(2)}s]</span>
-                <span class="log-station">${station}:</span>
-                <span class="${className}">${message}</span>
-            `;
-            
-            if (logDiv.firstChild && logDiv.firstChild.style) {
-                logDiv.removeChild(logDiv.firstChild);
+            // Remove placeholder if it exists
+            if (logDiv.querySelector('[style*="color: #999"]')) {
+                logDiv.innerHTML = '';
             }
             
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+           
+            const className = type === 'success' ? 'log-success' :
+                            type === 'error' ? 'log-error' : 'log-info';
+           
+            entry.innerHTML = `
+                <span class="log-time">[${time.toFixed(2)}s]</span>
+                <span class="${className}">${source}: ${message}</span>
+            `;
+           
             logDiv.insertBefore(entry, logDiv.firstChild);
-            events.push({time, station, message, type});
-            
-            // Keep only last 20 entries
-            while (logDiv.children.length > 20) {
+           
+            // Keep only last 30 entries
+            while (logDiv.children.length > 30) {
                 logDiv.removeChild(logDiv.lastChild);
             }
         }
+
+        // Update traffic load display
+        document.getElementById('trafficLoad').addEventListener('input', function(e) {
+            TRAFFIC_LOAD = e.target.value / 10;
+            document.getElementById('loadValue').textContent = (TRAFFIC_LOAD * 100).toFixed(0) + '%';
+        });
     </script>
 </body>
 </html>
